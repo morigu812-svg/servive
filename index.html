@@ -434,6 +434,7 @@ html.wall body{background:var(--bg-img) center/cover}
             <div class="content-body" id="page-settings" style="display: none; overflow-y: auto; max-height: 100%;">
                 <div class="logo-area"><h1 style="font-size:28px;" data-i18n="set_h">ランチャー設定</h1><div class="launcher-sub-title" data-i18n="set_s">システム設定</div></div>
                 <div class="setting-card">
+                    <label style="display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:12px"><input style="width:20px;height:20px" type="checkbox" id="lowMemoryBoot" checked><span data-i18n="low_memory">省メモリ起動（26.3・26.2）</span></label>
                     <h2 data-i18n="lang_h">言語設定</h2>
                     <select id="langSelect" class="setting-select"><option value="ja">日本語</option><option value="en">English</option></select>
                     <p class="hint" data-i18n="lang_note">ランチャーの表示言語を切り替えます。ゲーム内の言語はゲーム側の設定で変更してください。</p>
@@ -917,7 +918,7 @@ html.wall body{background:var(--bg-img) center/cover}
         const I18N = {
             ja: {
                 nav_client:'クライアント', nav_skin:'スキン管理', nav_server:'サーバーリスト', nav_settings:'設定',
-                nav_home:'ホーム', home_p:'プレイヤー名とバージョンを選んで、プレイを押してください。',
+                low_memory:'省メモリ起動（26.3・26.2）', nav_home:'ホーム', home_p:'プレイヤー名とバージョンを選んで、プレイを押してください。',
                 cl_h:'カスタムクライアント', cl_s:'専用のPVP・軽量化・高機能クライアントを直接起動できます', btn_launch:'起動する',
                 sk_h:'スキン管理（50種）', sk_s:'画像をクリックで3D表示。PNGを保存して、ゲーム内のスキン設定からアップロードしてください', btn_download:'ダウンロード', sk_tip:'クリックで3D表示',
                 sv_h:'マルチサーバーリスト (17選)', sv_s:'アドレスをコピーしてゲーム内のMultiplayer設定で追加してください', btn_copy:'アドレスコピー', copied:'コピーしました！', copy_fail:'コピーに失敗しました',
@@ -932,7 +933,7 @@ html.wall body{background:var(--bg-img) center/cover}
             },
             en: {
                 nav_client:'Clients', nav_skin:'Skins', nav_server:'Server List', nav_settings:'Settings',
-                nav_home:'Home', home_p:'Enter your player name, pick a file from the list, then press "Play"!',
+                low_memory:'Low-memory startup (26.3 / 26.2)', nav_home:'Home', home_p:'Enter your player name, pick a file from the list, then press "Play"!',
                 cl_h:'Custom Clients', cl_s:'Launch PVP, lightweight and feature-rich clients directly', btn_launch:'Launch',
                 sk_h:'Skins (50)', sk_s:'Click a preview to view it in 3D. Save the PNG and upload it from the in-game skin settings.', btn_download:'Download', sk_tip:'Click to view in 3D',
                 sv_h:'Multiplayer Server List (17)', sv_s:'Copy an address and add it in the in-game Multiplayer menu', btn_copy:'Copy address', copied:'Copied!', copy_fail:'Copy failed',
@@ -1513,14 +1514,24 @@ html.wall body{background:var(--bg-img) center/cover}
         })();
 
         // 起動・名前同期処理
-        function gamePath(file, device) {
+        function gamePath(file) {
             const path = 'game/' + encodeURIComponent(file);
-            if (!/^eaglercraft-26\.[23]\.html$/.test(file)) return path;
-            const options = new URLSearchParams({chunkunload:'capped'});
-            // Each extra Wasm worker has its own heap. Keep adaptive mode unless resources are tight.
-            if (device.deviceMemory <= 2 || device.hardwareConcurrency <= 2) options.set('meshworkers','1');
-            return path + '?' + options;
+            const lite = document.getElementById('lowMemoryBoot').checked;
+            return lite && /^eaglercraft-26\.[23]\.html$/.test(file) ? path + '?singlethread' : path;
         }
+        const lowMemoryBoot = document.getElementById('lowMemoryBoot');
+        try { lowMemoryBoot.checked = localStorage.getItem('servive.lowMemoryBoot') !== 'off'; } catch {}
+        lowMemoryBoot.addEventListener('change', () => {
+            try { localStorage.setItem('servive.lowMemoryBoot', lowMemoryBoot.checked ? 'on' : 'off'); } catch {}
+        });
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) return;
+            const play = document.querySelector('.play-button');
+            play.disabled = false;
+            play.style.removeProperty('background-color');
+            play.style.removeProperty('border-bottom-color');
+            play.textContent = t('play');
+        });
         function launchGame() {
             const selectEl = document.getElementById('versionSelect');
             const targetHtml = selectEl.value;
@@ -1549,8 +1560,8 @@ html.wall body{background:var(--bg-img) center/cover}
             btn.style.borderBottomColor = '#444';
             btn.disabled = true;
 
-            patchProfileName(username).finally(() => {
-                window.location.href = gamePath(targetHtml, navigator);
+            Promise.race([patchProfileName(username), new Promise(resolve => setTimeout(resolve, 1500))]).finally(() => {
+                window.location.href = gamePath(targetHtml);
             });
         }
     </script>
