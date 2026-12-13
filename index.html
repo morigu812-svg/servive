@@ -893,7 +893,7 @@ html.wall body{background:var(--bg-img) center/cover}
             s(lb ? [12, 20] : P.ll, 4, 12, 4, 20, lb); s(lf ? [4, 20] : P.lr, 4, 12, 8, 20, lf);
         }
 
-        (function buildSkinPage() {
+        document.getElementById('tab-skin').addEventListener('click', function buildSkinPage() {
             const grid = document.getElementById('skinGrid');
             SKINS.forEach((sk, i) => {
                 const tex = makeSkin(sk), card = document.createElement('div'), cv = document.createElement('canvas');
@@ -910,7 +910,8 @@ html.wall body{background:var(--bg-img) center/cover}
                 b3.addEventListener('click', () => window.open3D(nm.textContent, tex, () => bt.click()));
                 card.append(cv, nm, b3, bt); grid.appendChild(card);
             });
-        })();
+            setLang(LANG);
+        }, {once:true});
 
         // ===== 言語・背景設定 =====
         const I18N = {
@@ -1085,6 +1086,7 @@ html.wall body{background:var(--bg-img) center/cover}
                         if (u[0] !== 0x0a || at < 0) { logs.push('skip ' + k + ' (format)'); continue; }
                         const p = at + key.length, oldLen = (u[p] << 8) | u[p + 1];
                         const nb = Array.from(clean).map(c => c.charCodeAt(0));
+                        if (oldLen === nb.length && nb.every((v,i) => u[p+2+i] === v)) continue;
                         const out = new Uint8Array(p + 2 + nb.length + (u.length - p - 2 - oldLen));
                         out.set(u.subarray(0, p));
                         out[p] = nb.length >> 8; out[p + 1] = nb.length & 255;
@@ -1323,6 +1325,7 @@ html.wall body{background:var(--bg-img) center/cover}
                 model.style.setProperty('--skin', 'url("' + url + '")');
                 nameEl.textContent = name; cur = { dlFn: dlFn };
                 ang = { x: -12, y: 30 }; auto = true; render(); modal.style.display = 'flex';
+                cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
             };
             const close = () => { modal.style.display = 'none'; };
             document.getElementById('sk3dClose').addEventListener('click', close);
@@ -1337,7 +1340,12 @@ html.wall body{background:var(--bg-img) center/cover}
                 drag = { x: e.clientX, y: e.clientY }; render();
             });
             ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, () => { drag = null; }));
-            (function tick() { if (modal.style.display === 'flex' && auto) { ang.y += 0.6; render(); } requestAnimationFrame(tick); })();
+            let frame = 0;
+            function tick() {
+                if (modal.style.display !== 'flex' || !auto) return;
+                ang.y += 0.6; render();
+                frame = requestAnimationFrame(tick);
+            }
         })();
 
         // ===== マイスキン（自分でダウンロードしたPNGを、このブラウザだけに保存） =====
@@ -1505,6 +1513,14 @@ html.wall body{background:var(--bg-img) center/cover}
         })();
 
         // 起動・名前同期処理
+        function gamePath(file, device) {
+            const path = 'game/' + encodeURIComponent(file);
+            if (!/^eaglercraft-26\.[23]\.html$/.test(file)) return path;
+            const options = new URLSearchParams({chunkunload:'capped'});
+            // Each extra Wasm worker has its own heap. Keep adaptive mode unless resources are tight.
+            if (device.deviceMemory <= 2 || device.hardwareConcurrency <= 2) options.set('meshworkers','1');
+            return path + '?' + options;
+        }
         function launchGame() {
             const selectEl = document.getElementById('versionSelect');
             const targetHtml = selectEl.value;
@@ -1534,7 +1550,7 @@ html.wall body{background:var(--bg-img) center/cover}
             btn.disabled = true;
 
             patchProfileName(username).finally(() => {
-                setTimeout(() => { window.location.href = 'game/' + encodeURIComponent(targetHtml); }, 1000);
+                window.location.href = gamePath(targetHtml, navigator);
             });
         }
     </script>
