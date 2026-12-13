@@ -1517,7 +1517,7 @@ html.wall body{background:var(--bg-img) center/cover}
         function gamePath(file) {
             const path = 'game/' + encodeURIComponent(file);
             const lite = document.getElementById('lowMemoryBoot').checked;
-            return lite && /^eaglercraft-26\.[23]\.html$/.test(file) ? path + '?singlethread' : path;
+            return lite && /^eaglercraft-26\.[23]\.html$/.test(file) ? 'game/boot.html?v=' + file.slice(12,16) + '&singlethread' : path;
         }
         const lowMemoryBoot = document.getElementById('lowMemoryBoot');
         try { lowMemoryBoot.checked = localStorage.getItem('servive.lowMemoryBoot') !== 'off'; } catch {}
