@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Servive | LINK BASE</title>
+<style>
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:#eef2f7;color:#202631;font:16px system-ui}
+main{width:min(80vw,420px);padding:24px;background:white;border:1px solid #d8dee6;border-radius:16px}
+strong{letter-spacing:2px;font-size:12px;color:#1768cd}progress{width:100%;accent-color:#126cdf}p{line-height:1.6;overflow-wrap:anywhere}
+a{display:inline-block;padding:12px 16px 12px 0;color:#125dbd}
+</style>
+<main><strong>LINK BASE</strong><h1>Servive</h1><progress></progress><p role="status">起動準備中…</p>
+<a href="../index.html">戻る</a><a id="normal" hidden>通常起動</a></main>
+<script>
+(async () => {
+'use strict';
+const status=document.querySelector('p'), bar=document.querySelector('progress');
+const version=new URLSearchParams(location.search).get('v');
+if(!['26.3','26.2'].includes(version)) {status.textContent='バージョンを選び直してください。';return}
+const file='eaglercraft-'+version+'.html';
+if(!new URLSearchParams(location.search).has('singlethread')){
+  history.replaceState(null,'','?v='+version+'&singlethread');
+}
+const normal=document.getElementById('normal');
+normal.href=file;
+normal.removeAttribute('hidden');
+const parts=Object.create(null);
+let reader;
+try {
+  if(!window.WebAssembly || !WebAssembly.validate(Uint8Array.of(0,97,115,109,1,0,0,0,1,3,1,95,0)))
+    throw Error('このブラウザでは WebAssembly GC が使えません。ブラウザを更新するか、JS版を選んでください。');
+  const response=await fetch(file,{mode:'same-origin'});
+  if(!response.ok) throw Error('ゲームを取得できません（HTTP '+response.status+'）。');
+  if(!response.body?.getReader) {location.replace(file+'?singlethread');return}
+  reader=response.body.getReader();
+  const total=Number(response.headers.get('content-length'));
+  if(total>0 && !response.headers.get('content-encoding')) bar.max=total;
+  const decoder=new TextDecoder();
+  let id='',offset=0,pending='',shell='',received=0,last=-100;
+  const wanted=['decoder','wasm-br','assets','sounds'];
+  // The exported bundles contain independently encoded base64 lines.
+  // Keep only the four binary payloads needed by single-thread mode.
+  function line(raw) {
+    const s=raw.trim();
+    if(id){
+      if(s==='</'+'script>'){
+        if(parts[id] && offset!==parts[id].length) throw Error('データが途中で切れました（'+id+'）。');
+        id='';return;
+      }
+      if(!parts[id] || !s) return;
+      const out=parts[id];
+      if(out.setFromBase64) {
+        const result=out.subarray(offset).setFromBase64(s);
+        if(result.read!==s.length) throw Error('データサイズが一致しません。');
+        offset+=result.written;
+      } else {
+        const bytes=atob(s);
+        for(let i=0;i<bytes.length;i++) out[offset++]=bytes.charCodeAt(i);
+      }
+      return;
+    }
+    const m=/^<script type="application\/octet-stream" id="eag-inline-([\w-]+)" data-size="(\d+)">$/.exec(s);
+    if(m){
+      id=m[1];offset=0;
+      if(wanted.includes(id)) parts[id]=new Uint8Array(Number(m[2]));
+    } else {
+      shell+=raw+'\n';
+      if(shell.length>1500000) throw Error('未対応のファイル形式です。');
+    }
+  }
+  while(true){
+    const {value,done}=await reader.read();
+    if(done) break;
+    received+=value.length;
+    const lines=(pending+decoder.decode(value,{stream:true})).split('\n');
+    pending=lines.pop();
+    if(pending.length>1048576) throw Error('ファイル形式を確認できません。');
+    for(const row of lines) line(row);
+    if(performance.now()-last>120){
+      last=performance.now();
+      status.textContent=version+' を読み込み中　'+(received/1048576).toFixed(1)+' MB';
+      if(bar.max>1) bar.value=received;
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+  }
+  line(pending+decoder.decode());
+  if(id || wanted.some(k=>!parts[k]) || !shell.includes('</html>')) throw Error('ゲームデータを最後まで読み込めませんでした。');
+  const html=prepare(shell.replace(/\r\n/g,'\n'));
+  status.textContent='ゲームを起動しています…';
+  await new Promise(resolve=>setTimeout(resolve,30));
+  document.open();
+  window.__serviveParts=parts;
+  document.write(html);
+  document.close();
+} catch(error) {
+  if(reader) reader.cancel().catch(()=>{});
+  for(const key in parts) delete parts[key];
+  bar.hidden=true;
+  status.textContent='起動できませんでした。'+error.message;
+}
+function prepare(html){
+  function splice(start,end,body){
+    const a=html.indexOf(start),b=html.indexOf(end,a+start.length);
+    if(a<0 || b<0) throw Error('起動形式が変更されています。通常起動をお試しください。');
+    html=html.slice(0,a)+body+html.slice(b);
+  }
+  splice('function decodePayload(id)', 'var decoderBytes = decodePayload', `
+    const buffers=window.__serviveParts;
+    delete window.__serviveParts;
+    function decodePayload(id){
+      const key=id.slice("eag-inline-".length);
+      const bytes=buffers[key];
+      if(!bytes) throw Error("Missing data: "+id);
+      delete buffers[key];
+      return bytes;
+    }
+    async function decodePayloadAsync(id){return decodePayload(id).buffer}
+  `);
+  splice('window.__eaglerInlineWorkerBlobURL = URL.createObjectURL', '})();\n</'+'script>', '');
+  splice('const meshModulePromise = WebAssembly.compileStreaming', 'try {\n\t\t\t\t\t\tmodule = await WebAssembly.compileStreaming', '');
+  splice('const workerModules = await Promise.all', 'tv = await window.__eaglerWasmGCInstantiate', `
+    window.__eaglerMeshWasmModule = window.__eaglerServerWasmModule = null;
+    window.__eagReleaseInlineWasm();
+  `);
+  return html;
+}
+})();
+</script></html>
