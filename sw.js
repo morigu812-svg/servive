@@ -1,5 +1,5 @@
 const CACHE_NAME = 'apex-launcher-pwa-v1';
-const CORE_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
+const CORE_FILES = ['./index.html'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -23,6 +23,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Only immutable, commit-pinned HTML can be reused without revalidation.
+  const game = new URL('./game/',self.registration.scope);
+  if (request.mode === 'navigate' && url.pathname.startsWith(game.pathname) && /\.html$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const pinned = /\/[a-f0-9]{40}\/game\/$/i.test(game.pathname);
+      const key = new URL(url);
+      if (pinned) {
+        key.searchParams.delete('chunkunload');
+        key.searchParams.delete('meshworkers');
+        const hit = await caches.match(key.href).catch(()=>null);
+        if (hit) return hit;
+      }
+      try {
+        const response = await fetch(request);
+        if (response.status === 200 && /text\/html/i.test(response.headers.get('Content-Type') || '')) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put(key.href,copy)).catch(()=>{}));
+        }
+        return response;
+      } catch (error) {
+        const cached = await caches.match(key.href) || await caches.match(request,{ignoreSearch:true});
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+    return;
+  }
   // HTML は新しい内容を優先し、通信できない場合は保存済み画面を表示
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
