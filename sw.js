@@ -23,33 +23,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Only immutable, commit-pinned HTML can be reused without revalidation.
-  const game = new URL('./game/',self.registration.scope);
-  if (request.mode === 'navigate' && url.pathname.startsWith(game.pathname) && /\.html$/i.test(url.pathname)) {
-    event.respondWith((async () => {
-      const pinned = /\/[a-f0-9]{40}\/game\/$/i.test(game.pathname);
-      const key = new URL(url);
-      if (pinned) {
-        key.searchParams.delete('chunkunload');
-        key.searchParams.delete('meshworkers');
-        const hit = await caches.match(key.href).catch(()=>null);
-        if (hit) return hit;
-      }
-      try {
-        const response = await fetch(request);
-        if (response.status === 200 && /text\/html/i.test(response.headers.get('Content-Type') || '')) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put(key.href,copy)).catch(()=>{}));
-        }
-        return response;
-      } catch (error) {
-        const cached = await caches.match(key.href) || await caches.match(request,{ignoreSearch:true});
+  // Let the browser stream game documents directly. Never tee large
+  // responses into Cache Storage during startup. Reuse existing offline copies.
+  const game = new URL('./game/', self.registration.scope);
+  if (url.pathname.startsWith(game.pathname)) {
+    if (request.mode === 'navigate' && /\.html$/i.test(url.pathname)) {
+      event.respondWith(fetch(request).catch(async error => {
+        const cached = await caches.match(request, {ignoreSearch:true});
         if (cached) return cached;
         throw error;
-      }
-    })());
+      }));
+    }
     return;
   }
+
   // HTML は新しい内容を優先し、通信できない場合は保存済み画面を表示
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
