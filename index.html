@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#2f7d25">
-    <meta name="description" content="Apex-Launcher - Minecraft launcher">
+    <meta name="theme-color" content="#e9edf2">
+    <meta name="description" content="Servive | LINK BASE">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="./manifest.webmanifest">
-    <title>Apex-Launcher</title>
+    <title>Servive | LINK BASE</title>
     <link rel="icon" type="image/png" sizes="192x192" href="./icon/icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="./icon/icon-512.png">
     <link rel="apple-touch-icon" sizes="192x192" href="./icon/icon-192.png">
@@ -238,17 +238,85 @@
                 font-size: 14px;
             }
         }
-    </style>
+    :root{--paper:white;--rail:#f2f4f7;--ink:#242931;--muted:#596577;--line:#d8dee6;--blue:#1169cf;--sel:#dceaff}
+body.night{color-scheme:dark;--paper:#202329;--rail:#292e36;--ink:#f6f8fc;--line:#404651;--muted:#bec8d8;--blue:#78baff;--sel:#274265;background-color:#141820}
+*{font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic UI",system-ui,sans-serif}
+body{background:#e9edf2;color:var(--ink);height:100dvh}
+html.wall body{background:var(--bg-img) center/cover}
+.launcher-container{width:min(1180px,96vw);height:min(800px,93dvh);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 55px #1e26322b}
+.top{height:56px;flex:none;display:flex;align-items:center;padding:0 19px;background:var(--rail);border-bottom:1px solid var(--line);gap:9px;font-size:14px}
+.top i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:20px 0 #febc2e,40px 0 #28c840;margin-right:57px}
+.top strong{letter-spacing:1.4px}.top span{color:var(--muted)}
+.top button,.sidebar-scroll-btn{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.top button{margin-left:auto;width:40px;height:40px;display:grid;place-items:center}
+.main-content,.content-body{min-height:0;min-width:0}
+.sidebar-wrap,.sidebar{background:var(--rail)}
+.sidebar{height:100%;gap:4px}
+.nav-item,.nav-item.active{color:var(--ink);border:0;padding:12px;border-radius:9px;font-weight:500}
+.ico{color:var(--blue);width:20px;height:20px}
+.nav-item:hover,.vs-item:hover,.quick button:hover{background:var(--rail);color:var(--blue)}
+.nav-item.active,.vs-item.sel,.list-card.sel{background:var(--sel);color:var(--blue);font-weight:650;border-color:var(--blue)}
+.content-body{background:var(--paper);overflow:auto;justify-content:flex-start;gap:16px}
+.content-body>*{flex-shrink:0}
+.logo-area h1{color:var(--ink);text-shadow:none!important;font-size:24px!important}
+.launcher-sub-title,.hint,.news-card p,.sv-stat,.ver-label,.server-address,.vs-caret{color:var(--muted)!important;text-shadow:none;font-weight:400;font-size:13px}
+.news-card,.list-card,.setting-card,.skin-card,.dl-row,.sk3d-box,.vs-pop,.vs-btn,.dl-search,.vs-search,.name-input,.setting-select,.url-box,.dbg-out,.version-selector{background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:11px;box-shadow:none;max-width:100%}
+.news-card,.setting-card,.skin-card,.list-card,.dl-row{background:var(--rail)}
+.news-card h2,.setting-card h2,.skin-name,.dl-name,.vs-item,.vs-label,.server-title,.list-card h2{color:var(--ink)}
+.dl-link,.repo-link,.sv-ver{color:var(--blue)}
+.copy-btn,.play-button{background:#096bdc;border:0;border-radius:10px;box-shadow:none;text-shadow:none;color:white}
+.play-button{padding:12px 42px;font-size:17px}
+.play-button:hover,.copy-btn:hover{background:#0456b7}
+.play-bar{background:var(--rail);border-color:var(--line);padding:12px 22px;flex-shrink:0}
+.version-selector-container{max-width:480px}
+.vs-pop{box-shadow:0 8px 32px #12224030}
+.vs-btn,.name-input{min-height:44px}
+.ver-label{font-size:10px;left:auto;right:25px;bottom:1px}
+:focus-visible{outline:2px solid var(--blue)!important;outline-offset:1px}
+#page-home{gap:20px}
+.land{position:relative;isolation:isolate;overflow:hidden;background:#12335d;border-radius:15px;flex:1 0 210px;display:flex;flex-direction:column;justify-content:center;padding:4%;color:white}
+.land svg{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
+.wall .land{background:var(--bg-img) center/cover}.wall .land svg{display:none}
+.land:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#071f45ed,transparent 85%);z-index:-1}
+.land small{letter-spacing:3px;font-weight:650;font-size:11px}
+.land h1{font-size:clamp(40px,6vw,74px);letter-spacing:-.055em;line-height:1.26}
+.land p{font-size:14px;max-width:min(335px,70%);line-height:1.75;text-shadow:0 1px 4px #102344}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.quick button{display:flex;align-items:center;gap:10px;padding:18px 12px;background:var(--paper);border:1px solid var(--line);border-radius:13px;color:var(--ink);cursor:pointer;font-size:14px;font-weight:600}
+.quick .ico{margin:0;background:var(--sel);padding:8px;width:38px;height:38px;border-radius:11px}
+.quick button:after{content:"›";margin-left:auto;color:var(--muted);font-size:20px}
+@media(min-width:761px){.sidebar-wrap{border-right:1px solid var(--line)}.sidebar{width:clamp(185px,20vw,224px)}}
+@media(max-width:950px){.content-body{padding:16px}.quick button{flex-direction:column;padding:12px 4px;font-size:12px}.quick button:after{display:none}.play-bar{gap:8px}.play-button{padding:11px 22px}}
+@media(max-width:760px),(max-height:500px){.launcher-container{width:100%;height:100dvh;border:0;border-radius:0}}
+@media(max-width:760px){
+.top{height:48px;padding:0 12px}.top i{margin-right:43px}
+.sidebar{height:auto}.nav-item,.nav-item.active{padding:10px}
+.play-bar{padding:10px 12px 16px}.ver-label{right:14px}
+.quick{gap:6px}.quick button{font-size:11px;overflow-wrap:anywhere}
+.land{padding:18px}.land p{font-size:13px;max-width:90%}
+.name-input,.vs-search,.dl-search{font-size:16px}
+#page-home{gap:12px}.vs-pop{max-width:94vw}
+}
+@media(max-height:500px){.top{height:42px}.sidebar{overflow:auto}.play-bar{height:auto;padding:6px}.user-profile{width:28%;margin-left:auto}.avatar,.ver-label{display:none}.vs-list{max-height:30dvh}}
+#page-server .server-title{color:var(--ink);overflow-wrap:anywhere}
+#page-server .sv-ver,#page-server .sv-stat{color:var(--muted)}
+#page-server :is(.server-title,.server-address-row,.tags,.sv-ver,.server-icon-wrap){border-color:var(--line)}
+.dl-link.copy-btn{color:white}
+.vs-pop{max-height:65dvh}
+.vs-list{min-height:0}
+@media(max-width:760px){.content-body{max-height:none!important}.sidebar-wrap{min-height:0}.main-content{overflow:hidden}.vs-pop{max-height:calc(100dvh - 145px)}}
+</style>
 </head>
 <body>
     <div class="launcher-container">
             <div class="ver-label" id="verLabel"></div>
-              <div class="main-content">
+              <header class="top"><i aria-hidden="true"></i><strong>LINK BASE</strong><span>/　Servive</span><button id="nightMode" aria-label="ダークモード / Dark mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 14A9.4 9.4 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></svg></button></header>
+<div class="main-content">
             
             <!-- 左側ナビゲーション -->
             <div class="sidebar-wrap">
               <div class="sidebar">
-                <div class="nav-item active" id="tab-home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Apex-Launcher</span></div>
+                <div class="nav-item active" id="tab-home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span data-i18n="nav_home">ホーム</span></div>
                 <div class="nav-item" id="tab-client"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg><span data-i18n="nav_client">クライアント</span></div>
                 <div class="nav-item" id="tab-skin"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/></svg><span data-i18n="nav_skin">スキン管理</span></div>
                 <div class="nav-item" id="tab-server"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="6.5" rx="1.5"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5"/><path d="M7 7.25h.01M7 16.75h.01" stroke-width="2.6"/></svg><span data-i18n="nav_server">サーバーリスト</span></div>
@@ -261,20 +329,24 @@
 
             <!-- 中央画面：ホーム（BATTA-Launcher） -->
             <div class="content-body" id="page-home">
-                <div class="logo-area">
-                    <h1 class="logo-text">
-                        <img class="logo-ico" src="./icon/icon-192.png" alt="">
-                        <span>Apex-Launcher</span>
-                    </h1>
-                    <div class="launcher-sub-title">Apex-Launcher Edition</div>
-                </div>
-                <div class="news-card">
-                    <h2 data-i18n="home_h">Apex-Launcher へようこそ</h2>
-                    <p data-i18n="home_p">プレイヤー名を入力し、リストからファイルを選択したら「プレイ」を押してください！</p>
-                </div>
-            </div>
-
-            <!-- 中央画面：クライアント -->
+                <div class="land">
+<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#468bea"/><stop offset=".57" stop-color="#ffe2b9"/><stop offset=".58" stop-color="#86c5e8"/><stop offset="1" stop-color="#286cb3"/></linearGradient>
+<path id="pine" d="M-1 0v-6h-5v-3h2v-4h2v-4h1v-4h2v4h1v4h2v4h2v3h-5v6z"/>
+</defs>
+<rect width="200" height="100" fill="url(#sky)"/>
+<path fill="#fff1db" d="M140 22h14v14h-14zM91 20h10v-3h12v3h8v2H91zM158 29h14v-3h10v5h-24z"/>
+<path fill="#819bcd" d="M0 57V25h93v6h8v6h6v5h6v5h8v-3h6v-4h5v5h6v4h7v4h9v-4h6v-5h6v-7h8v-5h26v25z"/>
+<path fill="#446ea8" d="M0 61V14h74v7h6v7h5v6h6v6h5v4h7v5h8v4h8v3h9v5zM153 58v-4h10v-4h7v-6h6v-5h8v-5h16v24z"/>
+<path stroke="#ffe3bb" d="M137 60h14m-9 3h16m-24 3h16m-9 3h13m-25 5h15m-4 6h10"/>
+<g fill="#1b5173"><use href="#pine" x="179" y="64"/><use href="#pine" x="172" y="68"/><use href="#pine" x="188" y="57"/><path d="M153 70v-4h13v-5h18v-5h16v14z"/></g>
+<g fill="#103655"><use href="#pine" x="192" y="45" transform="translate(-192 -12) scale(2)"/><use href="#pine" x="176" y="83"/><use href="#pine" x="92" y="71"/><use href="#pine" x="103" y="77"/><path d="M0 100V52h82v14h15v6h14v6h15v6h-16v6H99v6h-8v4zM132 100v-5h15v-5h12v-6h11v-4h12v-7h18v27z"/></g>
+<path fill="#50ad99" d="M82 69h15v4H82zM97 75h14v4H97zM111 78h15v3h-15zM147 90h12v3h-12zM159 84h11v4h-11zM170 80h12v4h-12z"/>
+</svg>
+<small>GAME LAUNCHER</small><h1>Servive</h1><p data-i18n="home_p"></p></div>
+<div class="quick"></div></div>
+<!-- 中央画面：クライアント -->
             <div class="content-body" id="page-client" style="display: none; overflow-y: auto; max-height: 100%;">
                 <div class="logo-area">
                     <h1 style="font-size: 24px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);" data-i18n="cl_h2">クライアント</h1>
@@ -844,7 +916,7 @@
         const I18N = {
             ja: {
                 nav_client:'クライアント', nav_skin:'スキン管理', nav_server:'サーバーリスト', nav_settings:'設定',
-                home_h:'Apex-Launcher へようこそ', home_p:'プレイヤー名を入力し、リストからファイルを選択したら「プレイ」を押してください！',
+                nav_home:'ホーム', home_p:'プレイヤー名とバージョンを選んで、プレイを押してください。',
                 cl_h:'カスタムクライアント', cl_s:'専用のPVP・軽量化・高機能クライアントを直接起動できます', btn_launch:'起動する',
                 sk_h:'スキン管理（50種）', sk_s:'画像をクリックで3D表示。PNGを保存して、ゲーム内のスキン設定からアップロードしてください', btn_download:'ダウンロード', sk_tip:'クリックで3D表示',
                 sv_h:'マルチサーバーリスト (17選)', sv_s:'アドレスをコピーしてゲーム内のMultiplayer設定で追加してください', btn_copy:'アドレスコピー', copied:'コピーしました！', copy_fail:'コピーに失敗しました',
@@ -859,7 +931,7 @@
             },
             en: {
                 nav_client:'Clients', nav_skin:'Skins', nav_server:'Server List', nav_settings:'Settings',
-                home_h:'Welcome to Apex-Launcher', home_p:'Enter your player name, pick a file from the list, then press "Play"!',
+                nav_home:'Home', home_p:'Enter your player name, pick a file from the list, then press "Play"!',
                 cl_h:'Custom Clients', cl_s:'Launch PVP, lightweight and feature-rich clients directly', btn_launch:'Launch',
                 sk_h:'Skins (50)', sk_s:'Click a preview to view it in 3D. Save the PNG and upload it from the in-game skin settings.', btn_download:'Download', sk_tip:'Click to view in 3D',
                 sv_h:'Multiplayer Server List (17)', sv_s:'Copy an address and add it in the in-game Multiplayer menu', btn_copy:'Copy address', copied:'Copied!', copy_fail:'Copy failed',
@@ -922,7 +994,7 @@
             if (b && b.type === 'image' && b.data) { css = 'url("' + b.data + '")'; sel = ''; }
             else if (b && b.type === 'url' && b.url) { css = 'url("' + String(b.url).replace(/"/g, '%22') + '")'; sel = ''; }
             else if (b && b.type === 'preset') { const p = BG_PRESETS.find(x => x.id === b.id); if (p) { css = p.css; sel = p.id; } }
-            document.documentElement.style.setProperty('--bg-img', css);
+            document.documentElement.classList.toggle('wall', !!b); if(!b) sel=''; document.documentElement.style.setProperty('--bg-img', css);
             swatchBox.querySelectorAll('.swatch').forEach(s => s.classList.toggle('sel', s.dataset.id === sel));
             const ui = document.getElementById('bgUrl'); if (ui && b && b.type === 'url') ui.value = b.url;
         }
@@ -1542,5 +1614,31 @@
       }
     </script>
 
-</body>
+<script>
+(()=>{
+ const button=document.querySelector('#nightMode');
+ function theme(on){
+   document.body.classList.toggle('night',on);
+   button.setAttribute('aria-pressed',String(on));
+   document.querySelector('meta[name="theme-color"]').content=on?'#141820':'#e9edf2';
+ }
+ theme(false);
+ try{theme(localStorage.getItem('serviveNight')==='1')}catch{}
+ button.onclick=()=>{
+   theme(!document.body.classList.contains('night'));
+   try{localStorage.setItem('serviveNight',document.body.classList.contains('night')?'1':'0')}catch{}
+ };
+ document.querySelectorAll('.nav-item').forEach(tab=>{
+   tab.tabIndex=0;
+   tab.setAttribute('role','button');
+   tab.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tab.click()}};
+   if(['tab-client','tab-skin','tab-server'].includes(tab.id)){
+     const shortcut=document.createElement('button');
+     shortcut.innerHTML=tab.innerHTML;
+     shortcut.onclick=()=>tab.click();
+     document.querySelector('.quick').append(shortcut);
+   }
+ });
+})();
+</script></body>
 </html>
