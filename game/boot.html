@@ -7,17 +7,21 @@ main{width:min(80vw,420px);padding:24px;background:white;border:1px solid #d8dee
 strong{letter-spacing:2px;font-size:12px;color:#1768cd}progress{width:100%;accent-color:#126cdf}p{line-height:1.6;overflow-wrap:anywhere}
 a{display:inline-block;padding:12px 16px 12px 0;color:#125dbd}
 </style>
-<main><strong>LINK BASE</strong><h1>Servive</h1><progress></progress><p role="status">起動準備中…</p>
+<main><strong>LINK BASE</strong><h1>Servive</h1><progress aria-label="ゲームデータの読み込み"></progress><p role="status">起動準備中…</p>
 <a href="../index.html">戻る</a><a id="normal" hidden>通常起動</a></main>
 <script>
 (async () => {
 'use strict';
 const status=document.querySelector('p'), bar=document.querySelector('progress');
-const version=new URLSearchParams(location.search).get('v');
-if(!['26.3','26.2'].includes(version)) {status.textContent='バージョンを選び直してください。';return}
+const params=new URLSearchParams(location.search);
+const version=params.get('v');
+// Uncompressed bundle sizes for responses whose Content-Length describes compressed transfer.
+const bundleSizes={'26.3':79422309,'26.2':75755026};
+if(!Object.hasOwn(bundleSizes,version)) {status.textContent='バージョンを選び直してください。';return}
 const file='eaglercraft-'+version+'.html';
-if(!new URLSearchParams(location.search).has('singlethread')){
-  history.replaceState(null,'','?v='+version+'&singlethread');
+if(!params.has('singlethread')){
+  params.set('singlethread','');
+  history.replaceState(null,'','?'+params);
 }
 const normal=document.getElementById('normal');
 normal.href=file;
@@ -31,14 +35,35 @@ try {
   if(!response.ok) throw Error('ゲームを取得できません（HTTP '+response.status+'）。');
   if(!response.body?.getReader) {location.replace(file+'?singlethread');return}
   reader=response.body.getReader();
-  const total=Number(response.headers.get('content-length'));
-  if(total>0 && !response.headers.get('content-encoding')) bar.max=total;
+  const length=Number(response.headers.get('content-length'));
+  const encoding=response.headers.get('content-encoding');
+  let total=length>0 && (!encoding || encoding==='identity') ? length : bundleSizes[version];
+  const started=performance.now();
+  const formatMB=bytes=>(bytes/1e6).toFixed(1)+' MB';
+  function showProgress(complete=false){
+    if(complete) total=received;
+    const elapsed=(performance.now()-started)/1000;
+    const known=total>0 && received<=total;
+    let estimate='残り時間を計算中…';
+    if(known && elapsed>=1 && received>0){
+      const minutes=Math.ceil((total-received)*elapsed/received/60);
+      estimate=minutes<=1 ? '残り1分未満' : '残り約'+minutes+'分';
+    }
+    if(known){
+      bar.max=total;
+      bar.value=received;
+    } else {
+      bar.removeAttribute('value');
+    }
+    const percent=complete ? 100 : Math.min(99,Math.floor(received/total*100));
+    const amount=known ? formatMB(received)+' / '+formatMB(total)+'（'+percent+'%）' : formatMB(received);
+    status.textContent=version+' を読み込み中　'+amount+(complete ? '' : '　'+estimate);
+    return amount;
+  }
   const decoder=new TextDecoder();
   let id='',offset=0,pending='',shell='',received=0,last=-100;
   const wanted=['decoder','wasm-br','server-wasm-br','assets','sounds'];
   // The exported bundles contain independently encoded base64 lines.
-  // Integrated worlds can still require the dedicated server in single-thread mode.
-  const serverAssets=[];
   function line(raw) {
     const s=raw.trim();
     if(id){
@@ -48,10 +73,6 @@ try {
       }
       if(!parts[id] || !s) return;
       const out=parts[id];
-      if(id==='assets'){
-        if(!/^[A-Za-z0-9+/]+=*$/.test(s)) throw Error('Invalid asset data');
-        serverAssets.push(new Blob([s,'\n']));
-      }
       if(out.setFromBase64) {
         const result=out.subarray(offset).setFromBase64(s);
         if(result.read!==s.length) throw Error('データサイズが一致しません。');
@@ -79,19 +100,17 @@ try {
     pending=lines.pop();
     if(pending.length>1048576) throw Error('ファイル形式を確認できません。');
     for(const row of lines) line(row);
-    if(performance.now()-last>120){
+    if(last<0 || performance.now()-last>250){
       last=performance.now();
-      status.textContent=version+' を読み込み中　'+(received/1048576).toFixed(1)+' MB';
-      if(bar.max>1) bar.value=received;
+      showProgress();
       await new Promise(resolve=>setTimeout(resolve,0));
     }
   }
   line(pending+decoder.decode());
   if(id || wanted.some(k=>!parts[k]) || !shell.includes('</html>')) throw Error('ゲームデータを最後まで読み込めませんでした。');
-  parts.serverAssets=new Blob(serverAssets);
-  serverAssets.length=0;
+  const amount=showProgress(true);
   const html=prepare(shell.replace(/\r\n/g,'\n'));
-  status.textContent='ゲームを起動しています…';
+  status.textContent='ゲームを起動しています…　'+amount;
   await new Promise(resolve=>setTimeout(resolve,30));
   document.open();
   window.__serviveParts=parts;
@@ -109,46 +128,52 @@ function prepare(html){
     if(a<0 || b<0) throw Error('起動形式が変更されています。通常起動をお試しください。');
     html=html.slice(0,a)+body+html.slice(b);
   }
-  splice('function decodePayload(id)', 'var decoderBytes = decodePayload', `
+  // Both runtimes can fetch the same EPK URLs, including through XMLHttpRequest.
+  // Keeping binary assets outside worker source avoids parsing a second base64 copy.
+  splice('  var originalFetch =', '  window.__eaglerInlineWorkerBlobURL = URL.createObjectURL', `
     const buffers=window.__serviveParts;
     delete window.__serviveParts;
-    function decodePayload(id){
-      const key=id.slice("eag-inline-".length);
+    function take(key){
       const bytes=buffers[key];
-      if(!bytes) throw Error("Missing data: "+id);
+      if(!bytes) throw Error("Missing data: "+key);
       delete buffers[key];
       return bytes;
     }
-    async function decodePayloadAsync(id){return decodePayload(id).buffer}
-  `);
-  // Feed the worker its own EPK without rebuilding a large DOM text node.
-  splice('window.__eaglerInlineWorkerBlobURL = URL.createObjectURL', 'window.__eaglerWasmServerWorkerBootstrapURL = URL.createObjectURL', '');
-  html=html.replace('serverAssetNode ? serverAssetNode.textContent : ""','decodePayload("eag-inline-serverAssets")');
-  if(html.includes('serverAssetNode') || !html.includes('decodePayload("eag-inline-serverAssets")'))
-    throw Error('サーバーの起動形式を確認できません。');
-  // Compile sequentially and release the server bytes before decoding the client.
-  splice('const meshModulePromise = WebAssembly.compileStreaming', 'try {\n\t\t\t\t\t\tmodule = await WebAssembly.compileStreaming', `
-    try {
-      const options={builtins:['js-string']};
-      try {
-        window.__eaglerServerWasmModule=await WebAssembly.compileStreaming(fetch('server-worker.wasm'),options);
-      } catch(streamError) {
-        const response=await fetch('server-worker.wasm');
-        window.__eaglerServerWasmModule=await WebAssembly.compile(await response.arrayBuffer(),options);
+    window.__eagBrotli.initSync({module:take("decoder")});
+    window.__eagPrepareInlineAssets = function(){
+      const entries=window.eaglercraftXOpts.assetsURI;
+      for(const key of ["assets","sounds"]){
+        const entry=entries.find(item => item.url.split(/[?#]/)[0].split("/").pop()===key+".epk");
+        if(!entry) throw Error("ゲーム素材の設定を確認できません。");
+        entry.url=URL.createObjectURL(new Blob([take(key)],{type:"application/octet-stream"}));
       }
-      window.__eaglerMeshWasmModule=null;
-      window.__eagReleaseInlineWasm();
-    } catch(serverError) {
-      throw new Error('ワールド用サーバーの準備に失敗しました。'+serverError.message);
-    }
+    };
+    window.__serviveCompileWasm = async function(key){
+      const bytes=window.__eagBrotli.decompress(take(key));
+      return WebAssembly.compile(bytes,{builtins:["js-string"]});
+    };
   `);
-  splice('const workerModules = await Promise.all', 'tv = await window.__eaglerWasmGCInstantiate', `
+  splice('  var serverAssetNode =', '\n})();\n</'+'script>', '');
+  // Compile only the server and client images, one at a time. Passing the
+  // decoded bytes directly avoids another full-sized Response buffer.
+  splice('const meshModulePromise = WebAssembly.compileStreaming',
+    'tv = await window.__eaglerWasmGCInstantiate', `
+    const compile=window.__serviveCompileWasm;
+    delete window.__serviveCompileWasm;
+    window.__eaglerServerWasmModule=await compile("server-wasm-br");
+    module=await compile("wasm-br");
+    delete window.__eagBrotli;
+    window.__eaglerMeshWasmModule=null;
     window.__eaglerWasmModule=module;
     window.__eaglerWasmRuntimeURL=null;
-    window.__eaglerWasmWorkerBootstrapURL=window.__eaglerWasmServerWorkerBootstrapURL;
+    window.__eaglerWasmServerWorkerBootstrapURL=window.__eaglerInlineWorkerBlobURL;
+    window.__eaglerWasmWorkerBootstrapURL=window.__eaglerInlineWorkerBlobURL;
   `);
-  html=html.replace('window.__eaglerServerWasmModule = null;', 'if (!window.__eaglerServerWasmModule) throw helperErr;');
-  html=html.replace('window.__loaded = true;', 'window.__eagReleaseInlineWasm(); window.__loaded = true;');
+  splice('} catch (helperErr) {', 'window.__loaded = true;', `
+    } catch(error) {
+      throw new Error("ワールド用ランタイムの準備に失敗しました。"+error.message);
+    }
+  `);
   return html;
 }
 })();
