@@ -35,9 +35,10 @@ try {
   if(total>0 && !response.headers.get('content-encoding')) bar.max=total;
   const decoder=new TextDecoder();
   let id='',offset=0,pending='',shell='',received=0,last=-100;
-  const wanted=['decoder','wasm-br','assets','sounds'];
+  const wanted=['decoder','wasm-br','server-wasm-br','assets','sounds'];
   // The exported bundles contain independently encoded base64 lines.
-  // Keep only the four binary payloads needed by single-thread mode.
+  // Integrated worlds can still require the dedicated server in single-thread mode.
+  const serverAssets=[];
   function line(raw) {
     const s=raw.trim();
     if(id){
@@ -47,6 +48,10 @@ try {
       }
       if(!parts[id] || !s) return;
       const out=parts[id];
+      if(id==='assets'){
+        if(!/^[A-Za-z0-9+/]+=*$/.test(s)) throw Error('Invalid asset data');
+        serverAssets.push(new Blob([s,'\n']));
+      }
       if(out.setFromBase64) {
         const result=out.subarray(offset).setFromBase64(s);
         if(result.read!==s.length) throw Error('データサイズが一致しません。');
@@ -83,6 +88,8 @@ try {
   }
   line(pending+decoder.decode());
   if(id || wanted.some(k=>!parts[k]) || !shell.includes('</html>')) throw Error('ゲームデータを最後まで読み込めませんでした。');
+  parts.serverAssets=new Blob(serverAssets);
+  serverAssets.length=0;
   const html=prepare(shell.replace(/\r\n/g,'\n'));
   status.textContent='ゲームを起動しています…';
   await new Promise(resolve=>setTimeout(resolve,30));
@@ -114,12 +121,34 @@ function prepare(html){
     }
     async function decodePayloadAsync(id){return decodePayload(id).buffer}
   `);
-  splice('window.__eaglerInlineWorkerBlobURL = URL.createObjectURL', '})();\n</'+'script>', '');
-  splice('const meshModulePromise = WebAssembly.compileStreaming', 'try {\n\t\t\t\t\t\tmodule = await WebAssembly.compileStreaming', '');
-  splice('const workerModules = await Promise.all', 'tv = await window.__eaglerWasmGCInstantiate', `
-    window.__eaglerMeshWasmModule = window.__eaglerServerWasmModule = null;
-    window.__eagReleaseInlineWasm();
+  // Feed the worker its own EPK without rebuilding a large DOM text node.
+  splice('window.__eaglerInlineWorkerBlobURL = URL.createObjectURL', 'window.__eaglerWasmServerWorkerBootstrapURL = URL.createObjectURL', '');
+  html=html.replace('serverAssetNode ? serverAssetNode.textContent : ""','decodePayload("eag-inline-serverAssets")');
+  if(html.includes('serverAssetNode') || !html.includes('decodePayload("eag-inline-serverAssets")'))
+    throw Error('サーバーの起動形式を確認できません。');
+  // Compile sequentially and release the server bytes before decoding the client.
+  splice('const meshModulePromise = WebAssembly.compileStreaming', 'try {\n\t\t\t\t\t\tmodule = await WebAssembly.compileStreaming', `
+    try {
+      const options={builtins:['js-string']};
+      try {
+        window.__eaglerServerWasmModule=await WebAssembly.compileStreaming(fetch('server-worker.wasm'),options);
+      } catch(streamError) {
+        const response=await fetch('server-worker.wasm');
+        window.__eaglerServerWasmModule=await WebAssembly.compile(await response.arrayBuffer(),options);
+      }
+      window.__eaglerMeshWasmModule=null;
+      window.__eagReleaseInlineWasm();
+    } catch(serverError) {
+      throw new Error('ワールド用サーバーの準備に失敗しました。'+serverError.message);
+    }
   `);
+  splice('const workerModules = await Promise.all', 'tv = await window.__eaglerWasmGCInstantiate', `
+    window.__eaglerWasmModule=module;
+    window.__eaglerWasmRuntimeURL=null;
+    window.__eaglerWasmWorkerBootstrapURL=window.__eaglerWasmServerWorkerBootstrapURL;
+  `);
+  html=html.replace('window.__eaglerServerWasmModule = null;', 'if (!window.__eaglerServerWasmModule) throw helperErr;');
+  html=html.replace('window.__loaded = true;', 'window.__eagReleaseInlineWasm(); window.__loaded = true;');
   return html;
 }
 })();
