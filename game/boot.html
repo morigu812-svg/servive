@@ -154,6 +154,12 @@ function prepare(html){
     };
   `);
   splice('  var serverAssetNode =', '\n})();\n</'+'script>', '');
+  if(version==='26.3'){
+    // 26.3 must select the server worker before creating the world so the
+    // client saves its world settings for the worker to read.
+    splice('serverWorker: window.location.search.indexOf("singlethread") < 0,',
+      'meshWorkers:', 'serverWorker: true,\n\t\t\t\t');
+  }
   // Compile only the server and client images, one at a time. Passing the
   // decoded bytes directly avoids another full-sized Response buffer.
   splice('const meshModulePromise = WebAssembly.compileStreaming',
